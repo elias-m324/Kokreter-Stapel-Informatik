@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Münzen stapeln</title>
+<meta name="claude:search" content="Interaktive Münzen-Animation mit Euro-Münzen (10, 20, 50 Cent, 1 und 2 Euro). Münzen liegen auf dem Boden und lassen sich per Knopf zu einem gemischten 20er-Stapel oder zu fünf Stapeln nach Münzart mit Gesamtwert stapeln. Dunkler Holzboden, weiche Animationen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1d1a17;--fg:#f4ecdc;--panel:#2b2622;--accent:#e0b94a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+h1{font-size:1.3rem;text-align:center;margin:16px 12px 4px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 12px}
+button{font:inherit;font-weight:600;padding:10px 16px;border-radius:12px;border:0;background:var(--accent);color:#2a2007;cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.1)}button:active{transform:scale(.95)}
+button.ghost{background:var(--panel);color:var(--fg)}
+#stage{position:relative;max-width:760px;height:480px;margin:8px auto;border-radius:18px;overflow:hidden;
+background:repeating-linear-gradient(90deg,#4a3526 0 58px,#41301f 58px 60px),#4a3526;box-shadow:inset 0 0 80px #000a}
+.coin{position:absolute;left:0;top:0;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#4a3a0c;
+transition:transform .9s cubic-bezier(.34,1.35,.64,1);box-shadow:0 5px 0 #7a5d12,0 8px 10px #0008;will-change:transform;user-select:none}
+.coin span{text-shadow:0 1px 0 #fff6;pointer-events:none}
+.coin::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,#fff8 0,#fff0 45%,#0003 100%)}
+.g{background:radial-gradient(circle at 35% 30%,#f7e08a,#d4a72c 70%)}
+.g2{background:radial-gradient(circle at 35% 30%,#f2d36b,#c99a1e 70%)}
+.g3{background:radial-gradient(circle at 35% 30%,#ffe9a0,#d9ae38 70%)}
+.e1{background:radial-gradient(circle,#e8c55a 0 55%,#c9ccd2 57%);box-shadow:0 5px 0 #6c6f78,0 8px 10px #0008}
+.e2{background:radial-gradient(circle,#d7dae0 0 55%,#d9ae38 57%);box-shadow:0 5px 0 #7a5d12,0 8px 10px #0008}
+.lbl{position:absolute;transform:translateX(-50%);text-align:center;font-size:.85rem;line-height:1.3;background:#000b;padding:6px 10px;border-radius:10px;opacity:0;animation:in .5s forwards;white-space:nowrap}
+.lbl b{color:var(--accent);font-size:1rem}
+@keyframes in{from{opacity:0;margin-top:10px}to{opacity:1;margin-top:0}}
+</style>
+</head>
+<body>
+<h1>💰 Münzen stapeln</h1>
+<div class="bar">
+<button id="a">A · 20 Münzen mischen</button>
+<button id="b">B · Nach Münzart</button>
+<button id="r" class="ghost">Neu verteilen</button>
+</div>
+<div id="stage"></div>
+<script>
+const T=[{n:"10 ct",v:.10,mm:19.75,t:"10",c:"g"},{n:"20 ct",v:.20,mm:22.25,t:"20",c:"g2"},{n:"50 ct",v:.50,mm:24.25,t:"50",c:"g3"},{n:"1 €",v:1,mm:23.25,t:"1",c:"e1"},{n:"2 €",v:2,mm:25.75,t:"2",c:"e2"}];
+const st=document.getElementById("stage"),eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+let coins=[],mode="floor",chosen=[];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const H=480,BASE=290,STEP=5;
+function floorPos(c,W){c.fx=rnd(10,W-c.s-10);c.fy=rnd(385,H-c.s-12);c.fr=rnd(0,360)}
+function make(){
+  st.innerHTML="";coins=[];const W=st.clientWidth;
+  for(let i=0;i<70;i++){
+    const k=Math.floor(Math.random()*5),d=T[k],s=d.mm*1.75,el=document.createElement("div");
+    el.className="coin "+d.c;el.style.width=el.style.height=s+"px";el.style.fontSize=s*.38+"px";
+    el.innerHTML="<span>"+d.t+"</span>";el.style.transitionDelay=i*18+"ms";
+    el.style.transform=`translate(${rnd(0,W)}px,-80px)`;st.appendChild(el);
+    const c={el,k,s};floorPos(c,W);coins.push(c);
+  }
+  mode="floor";requestAnimationFrame(()=>requestAnimationFrame(()=>render(0)));
+}
+function put(c,x,y,sy,r,z,delay){
+  c.el.style.transitionDelay=delay+"ms";c.el.style.zIndex=z;
+  c.el.style.transform=`translate(${x}px,${y}px) scaleY(${sy}) rotate(${r}deg)`;
+}
+function clearLbl(){st.querySelectorAll(".lbl").forEach(e=>e.remove())}
+function label(x,y,html,delay){
+  const l=document.createElement("div");l.className="lbl";l.style.left=x+"px";l.style.top=y+"px";
+  l.style.animationDelay=delay+"ms";l.innerHTML=html;st.appendChild(l);
+}
+function render(){
+  const W=st.clientWidth;clearLbl();
+  if(mode==="a"){
+    let sum=0;
+    coins.forEach(c=>{
+      const i=chosen.indexOf(c);
+      if(i<0)put(c,c.fx,c.fy,1,c.fr,1,0);
+      else{sum+=T[c.k].v;put(c,W/2-c.s/2+rnd(-2,2),BASE-i*STEP,.55,rnd(-8,8),10+i,i*60)}
+    });
+    label(W/2,BASE+70,`<b>${eur(sum)}</b><br>20 Münzen, bunt gemischt`,1500);
+  }else if(mode==="b"){
+    coins.forEach(c=>c.cnt=0);
+    const cnt=[0,0,0,0,0];
+    coins.slice().sort((a,b)=>a.k-b.k).forEach((c,j)=>{
+      const i=cnt[c.k]++,cx=W*(c.k+.5)/5;
+      put(c,cx-c.s/2,BASE-i*STEP+60,.55,0,10+i,j*20);
+    });
+    T.forEach((d,k)=>{
+      const n=cnt[k],h=n*STEP;
+      label(W*(k+.5)/5,BASE+60+40+8,`${d.n}<br>${n} Münzen<br><b>${eur(n*d.v)}</b>`,1300+k*120);
+    });
+  }else coins.forEach((c,i)=>put(c,c.fx,c.fy,1,c.fr,1,i*18));
+}
+document.getElementById("a").onclick=()=>{
+  const W=st.clientWidth;coins.forEach(c=>{if(mode!=="floor"&&chosen.indexOf(c)<0&&mode==="a")return;if(mode==="b")floorPos(c,W)});
+  chosen=coins.slice().sort(()=>Math.random()-.5).slice(0,20);mode="a";render();
+};
+document.getElementById("b").onclick=()=>{mode="b";render()};
+document.getElementById("r").onclick=make;
+addEventListener("resize",()=>{const W=st.clientWidth;coins.forEach(c=>floorPos(c,W));render()});
+make();
+</script>
+</body>
+</html>
